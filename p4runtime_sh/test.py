@@ -680,6 +680,43 @@ action {
         with self.assertRaisesRegex(UserError, "does not support direct actions"):
             te = sh.TableEntry("IndirectWS")(action="actionA")
 
+    @nose2.tools.params(
+        ("ExactOne", "action", lambda: sh.Action("actionA")),
+        ("IndirectWS", "member_id", lambda: 1),
+        ("IndirectWS", "group_id", lambda: 1),
+        ("IndirectWS", "oneshot", lambda: sh.Oneshot("IndirectWS").add(sh.Action("actionA"))),
+    )
+    def test_table_entry_set_action_spec_to_none(self, table_name, name, make_value):
+        te = sh.TableEntry(table_name)
+        setattr(te, name, make_value())
+        self.assertTrue(te.msg().HasField("action"))
+
+        setattr(te, name, None)
+        self.assertFalse(te.msg().HasField("action"))
+
+        # the field can be set again after being cleared
+        value = make_value()
+        setattr(te, name, value)
+        self.assertEqual(getattr(te, name), value)
+        self.assertTrue(te.msg().HasField("action"))
+
+    def test_table_entry_set_other_action_spec_to_none(self):
+        te = sh.TableEntry("IndirectWS")(member_id=1)
+        te.group_id = None
+        te.oneshot = None
+        te.action = None
+        self.assertEqual(te.member_id, 1)
+        self.assertEqual(te.msg().action.action_profile_member_id, 1)
+
+    def test_table_entry_oneshot_after_clear_action(self):
+        te = sh.TableEntry("IndirectWS")
+        te.oneshot = sh.Oneshot("IndirectWS").add(sh.Action("actionA"))
+        te.clear_action()
+        te.oneshot.add(sh.Action("actionB"))
+
+        actions = te.msg().action.action_profile_action_set.action_profile_actions
+        self.assertEqual([a.action.action_id for a in actions], [sh.Action("actionB")._action_id])
+
     def test_table_idle_timeout(self):
         te = sh.TableEntry("ExactOne")(action="actionA")
         te.idle_timeout_ns = 100

@@ -1532,7 +1532,7 @@ For information about how to read table entries, use <self>.read?
         return self
 
     def _action_spec_set_member(self, member_id):
-        if type(member_id) is None:
+        if member_id is None:
             if self._action_spec_type == self._ActionSpecType.MEMBER_ID:
                 super().__setattr__("_action_spec_type", self._ActionSpecType.NONE)
                 super().__setattr__("_action_spec", None)
@@ -1546,7 +1546,7 @@ For information about how to read table entries, use <self>.read?
         super().__setattr__("_action_spec", member_id)
 
     def _action_spec_set_group(self, group_id):
-        if type(group_id) is None:
+        if group_id is None:
             if self._action_spec_type == self._ActionSpecType.GROUP_ID:
                 super().__setattr__("_action_spec_type", self._ActionSpecType.NONE)
                 super().__setattr__("_action_spec", None)
@@ -1561,7 +1561,7 @@ For information about how to read table entries, use <self>.read?
         super().__setattr__("_action_spec", group_id)
 
     def _action_spec_set_action(self, action):
-        if type(action) is None:
+        if action is None:
             if self._action_spec_type == self._ActionSpecType.DIRECT_ACTION:
                 super().__setattr__("_action_spec_type", self._ActionSpecType.NONE)
                 super().__setattr__("_action_spec", None)
@@ -1579,7 +1579,7 @@ For information about how to read table entries, use <self>.read?
         super().__setattr__("_action_spec", action)
 
     def _action_spec_set_oneshot(self, oneshot):
-        if type(oneshot) is None:
+        if oneshot is None:
             if self._action_spec_type == self._ActionSpecType.ONESHOT:
                 super().__setattr__("_action_spec_type", self._ActionSpecType.NONE)
                 super().__setattr__("_action_spec", None)
@@ -1622,7 +1622,8 @@ For information about how to read table entries, use <self>.read?
             return
         elif name == "oneshot":
             self._action_spec_set_oneshot(value)
-        elif name == "action" and value is not None:
+            return
+        elif name == "action":
             self._action_spec_set_action(value)
             return
         elif name == "counter_data":
