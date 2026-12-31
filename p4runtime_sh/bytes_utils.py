@@ -113,6 +113,10 @@ def parse_value(value_str, bitwidth, base=0):
             "Invalid value '{}': could not cast to integer, try in hex with 0x prefix".format(
                 value_str))
     nbytes = (bitwidth + 7) // 8
+    if value >= (1 << bitwidth):
+        raise UserBadValueError(
+            "Invalid value '{}': cannot be represented with '{}' bits".format(
+                value_str, bitwidth))
     try:
         return value.to_bytes(nbytes, byteorder='big')
     except OverflowError:

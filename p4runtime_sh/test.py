@@ -428,6 +428,16 @@ action {
             te.match["header_test.field32"] = "10.0.0.0/{}".format(length)
         self.assertEqual(str(error.exception), "'{}' is not a valid prefix length".format(length))
 
+    @nose2.tools.params(
+        ("header_test.field2", "0x4/2", 2),
+        ("header_test.field20", "0x100000/20", 20),
+    )
+    def test_table_entry_lpm_value_exceeds_bitwidth(self, field, value, bitwidth):
+        te = sh.TableEntry("LpmTwo")
+        with self.assertRaisesRegex(
+                UserError, "cannot be represented with '{}' bits".format(bitwidth)):
+            te.match[field] = value
+
     @nose2.tools.params(("10.0.0.1 &&& 0xff0000ff", "\\x0a\\x00\\x00\\x01", "\\xff\\x00\\x00\\xff"),
                         ("10.0.0.1 &&& 0xff000000", "\\x0a\\x00\\x00\\x00", "\\xff\\x00\\x00\\x00"))
     def test_table_entry_ternary(self, input_, value, mask):
