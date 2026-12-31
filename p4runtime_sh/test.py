@@ -334,7 +334,8 @@ action {
 
     @nose2.tools.params(("10.0.0.0/16", "\\x0a\\x00\\x00\\x00", 16),
                         ("10.0.240.0/20", "\\x0a\\x00\\xf0\\x00", 20),
-                        ("10.0.15.0/20", "\\x0a\\x00\\x00\\x00", 20))
+                        ("10.0.15.0/20", "\\x0a\\x00\\x00\\x00", 20),
+                        ("0.0.1.0/32", "\\x01\\x00", 32))
     def test_table_entry_lpm(self, input_, value, length):
         te = sh.TableEntry("LpmOne")(action="actionA")
         te.match["header_test.field32"] = input_
@@ -420,6 +421,36 @@ action {
         te = sh.TableEntry("LpmOne")
         with self.assertRaisesRegex(UserError, "LPM don't care match"):
             te.match["header_test.field32"] = "10.0.0.0/0"
+
+    def test_table_entry_lpm_canonical_bytestrings_off(self):
+        sh.global_options["canonical_bytestrings"] = False
+        te = sh.TableEntry("LpmOne")(action="actionA")
+        te.match["header_test.field32"] = "0.0.1.0/32"
+        te.action["param"] = "aa:bb:cc:dd:ee:ff"
+        te.insert()
+
+        expected_entry = """
+table_id: 33567650
+match {
+  field_id: 1
+  lpm {
+    value: "\\x00\\x00\\x01\\x00"
+    prefix_len: 32
+  }
+}
+action {
+  action {
+    action_id: 16783703
+    params {
+      param_id: 1
+      value: "\\xaa\\xbb\\xcc\\xdd\\xee\\xff"
+    }
+  }
+}
+"""
+        expected_req = self.make_write_request(
+            p4runtime_pb2.Update.INSERT, P4RuntimeEntity.table_entry, expected_entry)
+        self.servicer.Write.assert_called_once_with(ProtoCmp(expected_req), ANY)
 
     @nose2.tools.params("abc", "")
     def test_table_entry_lpm_invalid_prefix_length(self, length):

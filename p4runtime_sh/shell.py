@@ -423,7 +423,7 @@ You may also use <self>.set(<f>='<value>')
 
         first_byte_masked = length // 8
         if first_byte_masked == len(prefix):
-            mf.lpm.value = prefix
+            mf.lpm.value = bytes_utils.make_canonical_if_option_set(prefix)
             return mf
 
         barray = bytearray(prefix)
