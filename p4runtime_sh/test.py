@@ -7,7 +7,7 @@ import os
 from callee import Matcher
 from concurrent import futures
 import google.protobuf.text_format
-from google.rpc import code_pb2
+from google.rpc import code_pb2, status_pb2
 import grpc
 from io import StringIO
 import itertools
@@ -18,7 +18,7 @@ from p4.v1 import p4runtime_pb2, p4runtime_pb2_grpc
 from p4.config.v1 import p4info_pb2
 from p4runtime_sh.context import P4Type, P4RuntimeEntity
 from p4runtime_sh.global_options import global_options
-from p4runtime_sh.p4runtime import P4RuntimeException
+from p4runtime_sh.p4runtime import P4RuntimeErrorIterator, P4RuntimeException
 from p4runtime_sh.utils import UserError
 import nose2.tools
 from threading import Thread
@@ -1254,3 +1254,33 @@ class P4RuntimeClientTestCase(BaseTestCase):
             self.assertIn("You are not the primary client", mock_stdout.getvalue())
             self.servicer.StreamChannel.assert_called_once_with(ANY, ANY)
             client.tear_down()
+
+    def test_error_iterator_skips_ok(self):
+        status = status_pb2.Status()
+        ok_err = p4runtime_pb2.Error(canonical_code=code_pb2.OK)
+        bad_err = p4runtime_pb2.Error(
+            canonical_code=code_pb2.INVALID_ARGUMENT,
+            message="bad entry",
+        )
+        status.details.add().Pack(ok_err)
+        status.details.add().Pack(bad_err)
+
+        grpc_error = Mock()
+        grpc_error.code.return_value = grpc.StatusCode.UNKNOWN
+        grpc_error.trailing_metadata.return_value = [
+            ("grpc-status-details-bin", status.SerializeToString()),
+        ]
+
+        result = []
+
+        def collect():
+            result.extend(P4RuntimeErrorIterator(grpc_error))
+
+        t = Thread(target=collect, daemon=True)
+        t.start()
+        t.join(timeout=1.0)
+        self.assertFalse(t.is_alive(), "P4RuntimeErrorIterator hung on OK entry")
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0][0], 1)
+        self.assertEqual(result[0][1].canonical_code, code_pb2.INVALID_ARGUMENT)
+        self.assertEqual(result[0][1].message, "bad entry")
