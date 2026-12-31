@@ -206,17 +206,17 @@ def _repr_pretty_p4runtime(msg):
 
 class P4Object:
     def __init__(self, obj_type, obj):
-        self.name = obj.preamble.name
-        self.id = obj.preamble.id
-        self._obj_type = obj_type
-        self._obj = obj
-        self.__doc__ = """
+        super().__setattr__("name", obj.preamble.name)
+        super().__setattr__("id", obj.preamble.id)
+        super().__setattr__("_obj_type", obj_type)
+        super().__setattr__("_obj", obj)
+        super().__setattr__("__doc__", """
 A wrapper around the P4Info Protobuf message for {} '{}'.
 You can access any field from the message with <self>.<field name>.
 You can access the name directly with <self>.name.
 You can access the id directly with <self>.id.
 If you need the underlying Protobuf message, you can access it with msg().
-""".format(obj_type.pretty_name, self.name)
+""".format(obj_type.pretty_name, self.name))
 
     def __dir__(self):
         d = ["info", "msg", "name", "id"]
@@ -233,8 +233,8 @@ If you need the underlying Protobuf message, you can access it with msg().
     def __getattr__(self, name):
         return getattr(self._obj, name)
 
-    def __settattr__(self, name, value):
-        return UserError("Operation not supported")
+    def __setattr__(self, name, value):
+        raise UserError("Operation not supported")
 
     def msg(self):
         """Get Protobuf message object"""

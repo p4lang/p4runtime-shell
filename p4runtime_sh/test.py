@@ -800,6 +800,16 @@ size: 512
 """
         self.assertIn(str(t), expected)
 
+    def test_p4_object_immutable(self):
+        t = sh.P4Objects(P4Type.table)["ExactOne"]
+        original_name = t.name
+        with self.assertRaisesRegex(UserError, "Operation not supported"):
+            t.name = "Other"
+        with self.assertRaisesRegex(UserError, "Operation not supported"):
+            t.extra = 123
+        self.assertEqual(t.name, original_name)
+        self.assertFalse(hasattr(t, "extra"))
+
     def test_counter_entry(self):
         ce = sh.CounterEntry("CounterA")
         ce.index = 99
